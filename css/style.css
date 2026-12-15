@@ -1273,6 +1273,24 @@ details.lz-toc > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px
 .rw-score { margin: 10px 0; font-size: .95rem; line-height: 1.5; }
 .rw-cover { filter: blur(8px); opacity: .55; pointer-events: none; user-select: none; -webkit-user-select: none; transition: filter .3s, opacity .3s; }
 .rw-round, .rw-cmp, #fyCheck, #fyWriteCard, #lqSol { scroll-margin-top: 76px; }
+
+/* 📝 Musterlösung – so schreibt man es in der Klausur */
+.ml { margin: 16px 0 6px; border: 2px solid color-mix(in srgb, var(--good) 50%, var(--line)); border-radius: 18px; background: color-mix(in srgb, var(--good) 5%, var(--surface-solid)); overflow: hidden; }
+.ml-h { display: grid; gap: 3px; padding: 12px 16px; background: color-mix(in srgb, var(--good) 13%, var(--surface-solid)); border-bottom: 1px solid color-mix(in srgb, var(--good) 30%, var(--line)); }
+.ml-t { font-weight: 800; font-size: 1.05rem; color: color-mix(in srgb, var(--good) 70%, var(--text)); }
+.ml-sub { font-size: .82rem; color: var(--muted); line-height: 1.4; }
+.ml-body { padding: 6px 16px 12px; font-size: 1rem; line-height: 1.6; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+.ml-body p { margin: 8px 0; }
+.math-glue { white-space: nowrap; }
+.ml-body ol, .ml-body ul { margin: 6px 0 8px; padding-left: 1.4em; }
+.ml-body li { margin: 5px 0; padding-left: 2px; }
+.ml-body li::marker { color: var(--good); font-weight: 800; }
+.ml-f { margin: 10px 0; padding: 4px 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.ml-ex { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--primary); }
+.ml-fz { padding: 8px 12px; border-radius: 10px; background: var(--warn-soft, rgba(212, 136, 6, .1)); border-left: 3px solid var(--warn); }
+.ml-cmp { margin: 12px 0 4px; }
+.ml-cmp .ml-h { padding: 10px 14px; }
+.ml-cmp .ml-body { padding: 4px 14px 10px; font-size: .95rem; }
 #fyRate h2 { display: block; }
 @media (max-width: 480px) {
   .erk > summary { padding: 12px 12px; }

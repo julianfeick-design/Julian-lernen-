@@ -375,7 +375,29 @@
         throwOnError: false,
         strict: "ignore"
       });
+      glueMath(el);
     } catch { /* KaTeX nicht verfügbar – Rohtext bleibt sichtbar */ }
+  }
+  // Musterlösung: kurze Formeln nicht von Klammern/Satzzeichen trennen – sonst rutscht z. B. „)“ allein in die nächste Zeile
+  function glueMath(el) {
+    el.querySelectorAll(".ml-body .katex").forEach(k => {
+      if (k.closest(".katex-display, .math-glue")) return;
+      if ((k.querySelector("annotation")?.textContent || "").length > 30) return;
+      // auto-render legt jede Formel in ein eigenes <span> – dessen Nachbarn sind die Satzzeichen
+      const w = k.parentNode, n = w && w.tagName === "SPAN" && !w.className && w.childNodes.length === 1 ? w : k;
+      const p = n.parentNode;
+      if (!p) return;
+      const nx = n.nextSibling, pv = n.previousSibling;
+      const post = nx && nx.nodeType === 3 && nx.data.match(/^[)\].,;:!?%…“]+/);
+      const pre = pv && pv.nodeType === 3 && pv.data.match(/[(\[„]$/);
+      if (!post && !pre) return;
+      const g = document.createElement("span");
+      g.className = "math-glue";
+      p.insertBefore(g, n);
+      if (pre) { pv.data = pv.data.slice(0, -pre[0].length); g.append(pre[0]); }
+      g.append(n);
+      if (post) { nx.data = nx.data.slice(post[0].length); g.append(post[0]); }
+    });
   }
   window.addEventListener("load", () => renderMath(app()));
 
@@ -2046,7 +2068,8 @@
       `2. Schätze, wie viel Prozent der Punkte er in der Klausur bekäme, und begründe es in einem Satz.\n` +
       `3. Gib ihm eine verbesserte, klausurreife Antwort in Stichpunkten – nicht länger als nötig, mit Fachbegriffen.\n` +
       `4. Stell zum Schluss EINE Nachfrage, die zeigt, ob er es wirklich verstanden hat (z. B. ein kleiner Praxisfall).\n` +
-      `Kernpunkte der Musterantwort (nur zum Abgleich):\n${q.pts.map(p => "- " + plainTxt(p)).join("\n")}`;
+      `Kernpunkte der Musterantwort (nur zum Abgleich):\n${q.pts.map(p => "- " + plainTxt(p)).join("\n")}` +
+      (mlText(q.key) ? `\nMusterlösung, wie sie in der Klausur stehen sollte (nur zum Abgleich, nicht vorab verraten):\n${plainTxt(mlText(q.key))}` : "");
   }
   function viewLernfragen(fid, one) {
     const folders = getFolders();
@@ -2122,10 +2145,11 @@
           <div class="fy-gaps">${q.pts.map((p, k) => `<label class="fy-gap"><input type="checkbox" data-pt="${k}"><span>${mdx(p)}</span></label>`).join("")}</div>
           <p class="lq-score" id="lqScore"></p>
           ${erkHtml(q.key)}
+          <div id="lqMl">${mlBox(q.key)}</div>
           <div class="lq-rw">
             <h3>✍️ 2× nochmal aufschreiben</h3>
-            <p class="small muted" style="margin:0 0 4px">Erst mit Blick auf die Erklärung, dann aus dem Kopf – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.</p>
-            ${rwHtml(`lqrw:${q.key}`, q.pts)}
+            <p class="small muted" style="margin:0 0 4px">${mlText(q.key) ? "Erst die Musterlösung abschreiben, dann aus dem Kopf" : "Erst mit Blick auf die Erklärung, dann aus dem Kopf"} – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.</p>
+            ${rwHtml(`lqrw:${q.key}`, q.pts, q.key)}
           </div>
           ${lqRefLink(q.ref)}
           <p class="center small muted" style="margin:14px 0 8px" id="lqRateHint">Wie gut konntest du die Frage beantworten?</p>
@@ -2144,12 +2168,13 @@
       const suggest = (pct) => $$("#lqSol [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === (pct >= 80 ? 2 : pct >= 50 ? 1 : 0)));
       const rwId = `lqrw:${q.key}`;
       const rw = bindRw($("#lqSol .rw"), {
-        base: rwId, pts: q.pts, cover: ["#lqSol .fy-gaps", "#lqSol .erk", "#lqSol [data-rw='1']"],
+        base: rwId, pts: q.pts, cover: ["#lqSol .fy-gaps", "#lqSol .erk", "#lqMl", "#lqSol [data-rw='1']"],
         onScore: (n, pct) => { if (n === 2) { suggest(pct); $("#lqRateHint").textContent = "✓ 3× aufgeschrieben – wie gut sitzt die Frage jetzt?"; } }
       });
       const score = () => {
         const n = $$("#lqSol [data-pt]:checked").length, pct = Math.round(n / q.pts.length * 100);
-        $("#lqScore").innerHTML = `<b>${n} von ${q.pts.length} Kernpunkten</b> (${pct} %) – ${pct >= 80 ? "das sitzt! 😎 Zum Festigen trotzdem unten 2× aufschreiben." : pct >= 50 ? "fast – lies die fehlenden Punkte unten in der Erklärung nach und schreib die Antwort dann 2× auf. 🤔" : "noch nicht – lies unten die Erklärung und schreib die Antwort dann 2× auf. 💪"}`;
+        const ml = !!mlText(q.key);
+        $("#lqScore").innerHTML = `<b>${n} von ${q.pts.length} Kernpunkten</b> (${pct} %) – ${pct >= 80 ? `das sitzt! 😎 Zum Festigen trotzdem unten ${ml ? "die Musterlösung " : ""}2× aufschreiben.` : pct >= 50 ? `fast – lies die fehlenden Punkte unten in der Erklärung nach und schreib dann ${ml ? "die Musterlösung" : "die Antwort"} 2× auf. 🤔` : `noch nicht – lies unten die Erklärung und schreib dann ${ml ? "die Musterlösung" : "die Antwort"} 2× auf. 💪`}`;
         if (!rw.res[2]) suggest(pct);
       };
       $("#lqShow").addEventListener("click", e => {
@@ -2268,16 +2293,47 @@
     renderMath(root);
     if (window.Folien && Folien.quiet) Folien.quiet(root, { toast });
   }
+  // 📝 Musterlösung (js/musterloesungen.js): so schreibt man die Antwort in der Klausur – Julians Wunsch (Dez. 2026)
+  // Format je Zeile: Absatz · „1. …“ nummeriert · „- …“ Aufzählung · „$$…$$“ Formel · **fett** · $Formel$
+  const mlText = (key) => ((window.MUSTERLOESUNG || {})[key] || "").trim();
+  function mlHtml(t) {
+    let out = "", list = null;
+    const close = () => { if (list) { out += `</${list}>`; list = null; } };
+    String(t).split("\n").map(s => s.trim()).filter(Boolean).forEach(ln => {
+      let m;
+      if ((m = ln.match(/^(\d+)\.\s+(.*)$/))) { if (list !== "ol") { close(); out += +m[1] > 1 ? `<ol start="${+m[1]}">` : "<ol>"; list = "ol"; } out += `<li>${mdx(m[2])}</li>`; }
+      else if ((m = ln.match(/^[-•]\s+(.*)$/))) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += `<li>${mdx(m[1])}</li>`; }
+      else if (/^\$\$[\s\S]*\$\$$/.test(ln)) { close(); out += `<div class="ml-f">${esc(ln)}</div>`; }
+      else { close(); out += `<p${/^(Beispiel|Rechenbeispiel)\b/.test(ln) ? ` class="ml-ex"` : /^\*\*(Fazit|Merke)/.test(ln) ? ` class="ml-fz"` : ""}>${mdx(ln)}</p>`; }
+    });
+    close();
+    return out;
+  }
+  function mlBox(key, { cmp = false } = {}) {
+    const t = mlText(key);
+    if (!t) return "";
+    return `<div class="ml${cmp ? " ml-cmp" : ""}">
+      <div class="ml-h"><span class="ml-t">📝 ${cmp ? "Musterlösung zum Vergleich" : "Musterlösung – so schreibst du es in der Klausur"}</span>${cmp ? "" : `<span class="ml-sub">Das musst du am Ende perfekt können. Gleich schreibst du sie 2× auf.</span>`}</div>
+      <div class="ml-body">${mlHtml(t)}</div>
+    </div>`;
+  }
   const RW_TXT = {
     1: ["Nochmal aufschreiben – mit Blick auf die Erklärung", "Schreib die ganze Antwort sauber neu auf. Du darfst oben in die Erklärung schauen – nimm vor allem die Punkte mit, die dir gefehlt haben.", "Die ganze Antwort nochmal – mit allen Kernpunkten …", "1. Mal – die ganze Antwort …"],
     2: ["Ein zweites Mal – jetzt aus dem Kopf", "🙈 Erklärung und Musterantwort sind zugedeckt, bis du vergleichst. Schreib alles noch einmal komplett aus dem Kopf – genau das bringt es ins Langzeitgedächtnis.", "Aus dem Kopf – nicht nachschauen …", "2. Mal – aus dem Kopf …"]
   };
-  function rwHtml(base, pts) {
+  const RW_TXT_ML = {
+    1: ["Die Musterlösung abschreiben – du darfst draufschauen", "Die Musterlösung steht direkt darüber – schreib sie einmal komplett ab, gern in deinen Worten, aber mit allen Fachbegriffen. So prägst du dir Aufbau und Inhalt ein.", "Die Musterlösung abschreiben – mit allen Kernpunkten …", "1. Mal – Musterlösung abschreiben …"],
+    2: ["Ein zweites Mal – jetzt aus dem Kopf", "🙈 Musterlösung, Erklärung und Kernpunkte sind zugedeckt, bis du vergleichst. Schreib die Antwort noch einmal komplett aus dem Kopf – genau das bringt es ins Langzeitgedächtnis.", "Aus dem Kopf – nicht nachschauen …", "2. Mal – aus dem Kopf …"]
+  };
+  // key = Lernfrage (für die Musterlösung beim 2. Vergleich)
+  function rwHtml(base, pts, key) {
+    const ml = key && mlText(key), T = ml ? RW_TXT_ML : RW_TXT;
     const round = (n) => `<div class="rw-round${n === 2 ? " hidden" : ""}" data-rw="${n}">
-        <div class="rw-h"><span class="rw-n">${n}.</span><div><b>${RW_TXT[n][0]}</b><p>${RW_TXT[n][1]}</p></div></div>
-        ${writeField(`${base}|rw${n}`, "", { rows: 6, ph: RW_TXT[n][2], inkPh: RW_TXT[n][3] })}
+        <div class="rw-h"><span class="rw-n">${n}.</span><div><b>${T[n][0]}</b><p>${T[n][1]}</p></div></div>
+        ${writeField(`${base}|rw${n}`, "", { rows: 6, ph: T[n][2], inkPh: T[n][3] })}
         <div class="row" style="margin-top:10px"><button type="button" class="btn secondary" data-rwcmp>☑️ Direkt vergleichen</button></div>
         <div class="rw-cmp hidden">
+          ${n === 2 && ml ? mlBox(key, { cmp: true }) : ""}
           <p class="small muted" style="margin:12px 0 8px">${pts.length ? "Welche Kernpunkte stehen diesmal drin? Antippen." : "Vergleiche mit der Erklärung oben."}</p>
           <div class="fy-points">${pts.map((p, i) => `<button type="button" class="fy-pt" data-rwp="${i}"><span class="fy-box"></span><span>${mdx(p)}</span></button>`).join("")}</div>
           <p class="rw-score"></p>
@@ -2404,8 +2460,8 @@
         <ol class="fy-steps">
           <li><b>Frage wählen</b> – das sind die Lernfragen deiner Profs (⭐) und typische Klausurfragen</li>
           <li><b>Beantworten</b> – ohne nachzuschauen, in Stichpunkten oder Sätzen. Über dem Schreibfeld steht, <b>was in die Antwort gehört</b></li>
-          <li><b>Vergleichen</b> – mit der Musterantwort abhaken, welche Kernpunkte du drin hattest. Direkt darunter steht die <b>Erklärung</b> zum Nachlesen</li>
-          <li><b>2× nochmal aufschreiben</b> – 1× mit Blick auf die Erklärung, 1× aus dem Kopf (die Erklärung ist dann zugedeckt). Nach jedem Mal direkt vergleichen</li>
+          <li><b>Vergleichen</b> – abhaken, welche Kernpunkte du drin hattest. Darunter stehen die <b>Erklärung</b> zum Verstehen und die <b>Musterlösung</b> – so schreibst du es in der Klausur</li>
+          <li><b>2× nochmal aufschreiben</b> – 1× die Musterlösung abschreiben, 1× aus dem Kopf (dann ist alles zugedeckt). Nach jedem Mal direkt vergleichen</li>
           <li><b>Bewerten</b> – dann kommt die nächste Frage</li>
         </ol>
       </details>
@@ -2440,6 +2496,7 @@
         <p style="margin:16px 0 8px"><b>Und wie hast du erklärt?</b></p>
         <div class="fy-points" id="fyQual">${FY_QUALITY.map((q, i) => `<button type="button" class="fy-pt" data-q="${i}"><span class="fy-box"></span><span>${q}</span></button>`).join("")}</div>
         <div class="fy-result" id="fyResult"></div>
+        <div id="fyMl"></div>
         <div id="fyAnaBox" class="hidden">
           <h2 style="margin-top:18px"><span class="pr-n">5</span>✍️ 2× nochmal aufschreiben</h2>
           <p class="small muted" style="margin:0 0 4px" id="fyAnaHint">Erst mit Blick auf die Erklärung, dann aus dem Kopf – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.</p>
@@ -2476,6 +2533,8 @@
       $("#fyPtsHint").textContent = isQ() ? "Antippen = hattest du (sinngemäß reicht). Was fehlt, steht direkt darunter erklärt." : "Antippen = drin. Was fehlt, wird im Material oben markiert.";
       $("#fyErk").innerHTML = isQ() ? erkHtml(sel.key) : "";
       if (isQ()) mountErk($("#fyErk"));
+      $("#fyMl").innerHTML = isQ() ? mlBox(sel.key) : "";
+      renderMath($("#fyMl"));
       markMissing();
     };
     // Die Aufgabe über dem Schreibfeld: Frage + was in eine gute Antwort gehört (ohne die Lösung zu verraten)
@@ -2513,10 +2572,11 @@
       let msg, sug;
       const openTxt = isQ() ? `<b>${missing.length} ${missing.length === 1 ? "Kernpunkt" : "Kernpunkte"}</b> (oben ohne Haken)` : `<b>${missing.map(m => esc(m)).join("</b>, <b>")}</b>`;
       const where = isQ() ? "oben in der Erklärung" : "oben im Material (markiert)";
-      if (N && n === N && q === FY_QUALITY.length) { msg = "💪 <b>Alles drin!</b> Schreib es zum Festigen trotzdem unten 2× auf – dann bewerten."; sug = 2; }
-      else if (N && n === N) { msg = `Inhaltlich vollständig 👍 Achte beim nächsten Mal noch auf: ${FY_QUALITY.filter((x, i) => !okQ.has(i)).map(x => x.replace(/<\/?b>/g, "")).join(" · ")}. Unten 2× aufschreiben festigt es.`; sug = 1; }
-      else if (n >= N / 2) { msg = `Fast! Noch offen: ${openTxt}. Lies genau diese Punkte ${where} nach und schreib die Antwort dann unten 2× auf.`; sug = 1; }
-      else { msg = `Noch Lücken bei: ${openTxt}. Kein Problem – genau dafür ist die Methode da. Lies sie ${where} nach und schreib die Antwort dann unten 2× auf.`; sug = 0; }
+      const what = isQ() && mlText(sel.key) ? "die Musterlösung" : "die Antwort";
+      if (N && n === N && q === FY_QUALITY.length) { msg = `💪 <b>Alles drin!</b> Schreib ${what} zum Festigen trotzdem unten 2× auf – dann bewerten.`; sug = 2; }
+      else if (N && n === N) { msg = `Inhaltlich vollständig 👍 Achte beim nächsten Mal noch auf: ${FY_QUALITY.filter((x, i) => !okQ.has(i)).map(x => x.replace(/<\/?b>/g, "")).join(" · ")}. ${what === "die Musterlösung" ? "Die Musterlösung unten" : "Unten"} 2× aufschreiben festigt es.`; sug = 1; }
+      else if (n >= N / 2) { msg = `Fast! Noch offen: ${openTxt}. Lies genau diese Punkte ${where} nach und schreib ${what} dann unten 2× auf.`; sug = 1; }
+      else { msg = `Noch Lücken bei: ${openTxt}. Kein Problem – genau dafür ist die Methode da. Lies sie ${where} nach und schreib ${what} dann unten 2× auf.`; sug = 0; }
       $("#fyResult").innerHTML = `<div class="row between"><b>${n} von ${N} Punkten erklärt</b><span class="small muted">${pct} %</span></div><div class="bar"><div style="width:${pct}%"></div></div><p>${msg}</p>`;
       renderMath($("#fyResult"));
       if (!rw.res[2]) $$("#fyRate [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === sug && !b.disabled));
@@ -2549,9 +2609,11 @@
         inkPh: isQ() ? "Deine Antwort – Stichpunkte reichen …" : "Dein Überblick – ein, zwei Sätze je Lernziel …"
       });
       $$(".rw-cover").forEach(el => el.classList.remove("rw-cover"));
-      $("#fyAna").innerHTML = rwHtml(rwBase(), pts);
+      const hasMl = isQ() && !!mlText(sel.key);
+      $("#fyAnaHint").textContent = `${hasMl ? "Erst die Musterlösung abschreiben" : "Erst mit Blick auf die Erklärung"}, dann aus dem Kopf – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.`;
+      $("#fyAna").innerHTML = rwHtml(rwBase(), pts, isQ() ? sel.key : "");
       rw = bindRw($("#fyAna"), {
-        base: rwBase(), pts, cover: ["#fyPoints", "#fyErk", "#fyMat", "#fyAna [data-rw='1']"],
+        base: rwBase(), pts, cover: ["#fyPoints", "#fyErk", "#fyMl", "#fyMat", "#fyAna [data-rw='1']"],
         onScore: (n, pct) => { if (n === 2) $$("#fyRate [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === (pct >= 80 ? 2 : pct >= 50 ? 1 : 0) && !b.disabled)); }
       });
       $("#fyWrite .wf-text").addEventListener("input", () => { state.feynmanDraft[key + "|" + sel.h] = txt().value; saveSoon(); updCount(); });
@@ -2593,7 +2655,7 @@
       if (!enough()) return;
       const lv = FY_LEVELS.find(x => x[0] === lvl);
       const material = isQ()
-        ? [`Prüfungsfrage: ${plainTxt(sel.full)}`, `Musterantwort (Kernpunkte):\n${sel.pts.map(p => "- " + plainTxt(p)).join("\n")}`, sel.tip ? `Hinweis zur Frage: ${plainTxt(sel.tip)}` : ""].filter(Boolean).join("\n\n")
+        ? [`Prüfungsfrage: ${plainTxt(sel.full)}`, `Musterantwort (Kernpunkte):\n${sel.pts.map(p => "- " + plainTxt(p)).join("\n")}`, mlText(sel.key) ? `Musterlösung (so sollte es in der Klausur stehen):\n${plainTxt(mlText(sel.key))}` : "", sel.tip ? `Hinweis zur Frage: ${plainTxt(sel.tip)}` : ""].filter(Boolean).join("\n\n")
         : [`Lernziele der Lektion: ${L.goals.map(plainTxt).join("; ")}`, ...topicMaterial(L, sel.i).map(secPlain)].join("\n\n");
       const typed = words() ? txt().value.trim() : "";
       const img = hasInk(inkId()) ? Ink.image(inkId()) : null;
