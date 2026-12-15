@@ -11,7 +11,7 @@ Deine persönliche Lern-Website: erst ein kurzer Tages-Check-in, dann lernen in 
 3. **Lernweg pro Thema – 5 Schritte**:
    1. 🧲 **Primen** (5–10 Min, vor dem Lesen): drei **konkrete Einstiegsfragen pro Lektion** aus dem Kopf beantworten (Schätzfragen, kleine Praxisfälle, „Was vermutest du?“ – raten erlaubt), dann nur die Überschriften scannen, neue Begriffe antippen und offene Fragen notieren. In der Lektion sind die neuen Begriffe markiert, und am Ende siehst du die **Auflösung** neben deiner eigenen Antwort (auch handschriftlich).
    2. 📖 **Verstehen**: die Lektion lesen.
-   3. 🗣️ **Erklären (Feynman-Methode)** – du beantwortest die **konkreten Prüfungsfragen** der Lektion (zuerst die offiziellen ⭐-Lernfragen der Profs), auf Wunsch **mit dem Apple Pencil** (Schreibfeld mit Stift, Radierer, Farben, Rückgängig; Finger scrollt weiter). Über dem Schreibfeld steht, **was in eine gute Antwort gehört**: aus wie vielen Teilen die Frage besteht, was je Teil erwartet wird (z. B. Definition + Beispiel, Formel + Rechenbeispiel) und wie viele Kernpunkte die Musterantwort hat – ohne die Lösung zu verraten. Danach **selbst prüfen** (Kernpunkte der Musterantwort abhaken + Lücken schließen) oder **Claude** prüfen lassen, der die Antwort Punkt für Punkt mit der Musterantwort vergleicht und gezielt nachfragt. Danach wird automatisch eine **Wiederholung in wachsenden Abständen** geplant (1, 3, 7, 14, 30 Tage).
+   3. 🗣️ **Erklären (Feynman-Methode)** – du beantwortest die **konkreten Prüfungsfragen** der Lektion (zuerst die offiziellen ⭐-Lernfragen der Profs), auf Wunsch **mit dem Apple Pencil** (Schreibfeld mit Stift, Radierer, Farben, Rückgängig; Finger scrollt weiter). Über dem Schreibfeld steht, **was in eine gute Antwort gehört**: aus wie vielen Teilen die Frage besteht, was je Teil erwartet wird (z. B. Definition + Beispiel, Formel + Rechenbeispiel) und wie viele Kernpunkte die Musterantwort hat – ohne die Lösung zu verraten. Danach **selbst prüfen** (Kernpunkte der Musterantwort abhaken, direkt darunter steht die **Erklärung** zum Nachlesen, dann die Antwort **2× nochmal aufschreiben**) oder **Claude** prüfen lassen, der die Antwort Punkt für Punkt mit der Musterantwort vergleicht und gezielt nachfragt. Danach wird automatisch eine **Wiederholung in wachsenden Abständen** geplant (1, 3, 7, 14, 30 Tage).
    4. 🧩 **Abrufen**: Multiple Choice und Karteikarten (bei Mathe: Aufgaben rechnen).
    5. 📝 **Anwenden**: Klausuraufgaben.
 
@@ -19,8 +19,12 @@ Deine persönliche Lern-Website: erst ein kurzer Tages-Check-in, dann lernen in 
 4. **Karteikarten in Ordnern**: Ordner (Fach) → Stapel (Thema/Vorlesung) → Karten.
    Lernen nach dem **Leitner-System** (5 Fächer, Wiederholung nach 1/2/4/8/16 Tagen).
 5. **Multiple-Choice-Training** mit eigenem Fortschritt (sicher = 2× hintereinander richtig) und einer Erklärung nach jeder Antwort.
-6. **🎯 Lernfragen** (Lernen → Lernfragen, auch im Ordner und auf der Startseite): alle **offiziellen Lernfragen und Lernziele der Profs** und dazu **vermutete Prüfungsfragen** für Teile ohne offizielle Liste. Du antwortest aus dem Kopf, mit dem Apple Pencil oder getippt. Danach siehst du die **Musterantwort als Kernpunkte** und hakst ab, was du hattest. Alternativ prüft **Claude** deine Antwort wie ein Prüfer. Was sitzt, kommt nach 3, 7, 14 und 30 Tagen wieder.
-7. **📑 Originalfolie zum Vergleichen**: Beim Vergleichen (🗣️ Erklären und 🎯 Lernfragen) zeigt die App unter **„So steht es auf der Folie“** die passende Folie aus deinen eigenen PDFs – mit deinen Notizen. Gibt es mehrere Folien, wechselst du über Reiter (z. B. „Folie 200 … Folie 203“). So kannst du die Musterantwort direkt mit dem Original abgleichen – passt etwas nicht zusammen, gilt die Folie. Alle 208 Lernfragen haben ihre Folien zugeordnet. Die PDFs liegen **nur auf deinem Gerät** (siehe „Folien zum Vergleichen“ unten).
+6. **🎯 Lernfragen** (Lernen → Lernfragen, auch im Ordner und auf der Startseite): alle **offiziellen Lernfragen und Lernziele der Profs** und dazu **vermutete Prüfungsfragen** für Teile ohne offizielle Liste. Du antwortest aus dem Kopf, mit dem Apple Pencil oder getippt. Danach siehst du die **Musterantwort als Kernpunkte** und hakst ab, was du hattest – darunter die **Erklärung** und das **2× nochmal aufschreiben**. Alternativ prüft **Claude** deine Antwort wie ein Prüfer. Was sitzt, kommt nach 3, 7, 14 und 30 Tagen wieder.
+7. **📖 Erklärung + ✍️ 2× aufschreiben beim Vergleichen** (🗣️ Erklären und 🎯 Lernfragen): Direkt unter den Kernpunkten steht **„So wird es erklärt“** – die passenden Abschnitte aus dem Lernzettel mit Schaubildern und „So liest du das“, bei einigen Fragen eine eigene Erklärung (`js/erklaerungen.js`, alle 208 Lernfragen). Darunter steht, auf welchen Folien es steht. Danach schreibst du die Antwort **2× nochmal auf**:
+   1. **mit Blick auf die Erklärung** → „☑️ Direkt vergleichen“ → Kernpunkte abhaken,
+   2. **aus dem Kopf** – Erklärung, Musterantwort und das 1. Mal sind dann verschwommen zugedeckt, bis du vergleichst.
+
+   Erst danach bewertest du die Frage; die App schlägt die Bewertung nach dem 2. Mal vor. **Optional** kannst du unter der Erklärung die **🖼️ Originalfolie** mit deinen Notizen aufklappen – nur wenn du die PDFs auf dem Gerät gespeichert hast (siehe „Originalfolien“ unten), sonst erscheint dort nichts.
 8. **📄 Lernzettel** (eigener Reiter): pro Block alles Wichtige auf einen Blick – oben **„Das Wichtigste in 30 Sekunden“** und **„Das musst du können“**, darunter nummerierte Abschnitte mit vielen **Schaubildern**. Neben jedem Schaubild steht **„So liest du das“** – eine kurze Erklärung, wie man das Bild liest und was man daraus lernt (auf dem iPad nebeneinander, auf dem iPhone untereinander). Insgesamt über 200 Schaubilder in 27 Lernzetteln. Zu jeder Lektion entsteht der Lernzettel automatisch und bekommt zusätzliche Schaubilder (`js/lz-plus.js`), für Blöcke ohne Lektion ist er handgeschrieben (`js/lernzettel.js`). Mit „🖨️ Als PDF“ lässt er sich drucken oder in GoodNotes importieren.
 9. **Prüfungsfokus**: ⭐ markiert alles, was laut Lernfragen der Profs, Übungen und Prof-Hinweisen klausurrelevant ist. Im Ordner startest du mit **⭐ Prüfungsfokus** nur diese Fragen (MC oder Karten). Auf der Startseite gibt es jeden Tag eine **⭐ Prüfungsfrage des Tages**. In jeder Karte kannst du selbst markieren:
    - **⭐ Kommt dran**, wenn der Prof sagt, das ist wichtig. Die Karte kommt dann bevorzugt dran.
@@ -86,11 +90,11 @@ Schick mir deine Lernzettel/Folien hier im Chat und sag mir, in welches Fach sie
 **Variante B: direkt auf der Website**
 Unter 🗂️ **Ordner → ➕ Neu** Dateien hochladen. Dafür brauchst du einen API-Key (siehe unten). Diese Karten werden in deinem Browser gespeichert.
 
-## Folien zum Vergleichen (nur auf deinem Gerät)
+## Originalfolien (optional, nur auf deinem Gerät)
 
-Die Folien der Profs liegen **nicht** in der App: Das Repo und die Website sind öffentlich, die Folien dürfen nicht ins Internet. Deshalb wählst du deine PDFs **einmal pro Gerät** aus (iPad und iPhone getrennt):
+Die Erklärung beim Vergleichen braucht keine PDFs. Wer zusätzlich die Originalfolie aufklappen will, speichert die PDFs einmal pro Gerät. Die Folien der Profs liegen **nicht** in der App: Das Repo und die Website sind öffentlich, die Folien dürfen nicht ins Internet. Deshalb wählst du deine PDFs **einmal pro Gerät** aus (iPad und iPhone getrennt):
 
-1. ⚙️ **Mehr → 📑 Folien auf diesem Gerät → „PDFs auswählen (mehrere auf einmal)“** und die Original-PDFs aus der Dateien-App wählen (z. B. aus GoodNotes exportiert). Alternativ direkt bei einer Frage auf **„PDF auswählen“** tippen.
+1. ⚙️ **Mehr → 📑 Originalfolien (optional) → „PDFs auswählen (mehrere auf einmal)“** und die Original-PDFs aus der Dateien-App wählen (z. B. aus GoodNotes exportiert).
 2. Die App erkennt jede PDF an der **Seitenzahl** und am Dateinamen und speichert sie **nur in diesem Browser** (IndexedDB `julian-folien`). Es wird nichts hochgeladen.
 3. Angezeigt wird mit pdf.js (`vendor/pdfjs`, Apache-2.0) – es wird erst geladen, wenn eine Folie gebraucht wird.
 
@@ -132,7 +136,7 @@ Lokal reicht es, `index.html` im Browser zu öffnen.
   - `index.html`, `css/style.css`, `css/designs.css` (Designs)
   - `js/app.js` (Logik), `js/claude.js` (Claude-Anbindung), `js/icons.js` (einfarbige Icons), `js/food.js` (Lebensmittel)
   - `js/decks/` (Karteikarten & Aufgaben), `js/mc/` (Multiple Choice + Erklärungen), `js/lessons/` (Lektionen)
-  - `js/lernfragen.js` (Lernfragen mit Kernpunkten), `js/lernzettel.js` (handgeschriebene Lernzettel)
+  - `js/lernfragen.js` (Lernfragen mit Kernpunkten), `js/erklaerungen.js` (Erklärung je Lernfrage beim Vergleichen: Lernzettel-Abschnitte oder eigene Erklärung), `js/lernzettel.js` (handgeschriebene Lernzettel)
   - `js/folien.js` (Zuordnung Lernfrage → Folienseiten), `js/folien-view.js` (zeigt die lokal gespeicherten PDFs an), `vendor/pdfjs` (PDF-Anzeige)
   - `js/schaubilder.js` (Schaubild-Bausteine: Matrix, Baum, Kette, Balken, Stern, Tempel, Zeitbalken, Kurven …), `js/schaubilder-pl.js` (Schaubilder Produktionslogistik), `js/lz-plus.js` (zusätzliche Schaubilder und 30-Sekunden-Zusammenfassungen für die Lernzettel aus den Lektionen)
   - `CLAUDE.md`: Gedächtnis für Claude – Fächer, Prof-Hinweise, fehlende Folien und Regeln. Wird in jeder neuen Sitzung automatisch gelesen.

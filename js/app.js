@@ -2121,9 +2121,14 @@
           <p class="small muted" style="margin:8px 0 10px">Tippe alle Punkte an, die in deiner Antwort vorkommen – ehrlich, wie ein Prüfer.</p>
           <div class="fy-gaps">${q.pts.map((p, k) => `<label class="fy-gap"><input type="checkbox" data-pt="${k}"><span>${mdx(p)}</span></label>`).join("")}</div>
           <p class="lq-score" id="lqScore"></p>
-          ${window.Folien ? Folien.box(q.key) : ""}
+          ${erkHtml(q.key)}
+          <div class="lq-rw">
+            <h3>✍️ 2× nochmal aufschreiben</h3>
+            <p class="small muted" style="margin:0 0 4px">Erst mit Blick auf die Erklärung, dann aus dem Kopf – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.</p>
+            ${rwHtml(`lqrw:${q.key}`, q.pts)}
+          </div>
           ${lqRefLink(q.ref)}
-          <p class="center small muted" style="margin:14px 0 8px">Wie gut konntest du die Frage beantworten?</p>
+          <p class="center small muted" style="margin:14px 0 8px" id="lqRateHint">Wie gut konntest du die Frage beantworten?</p>
           <div class="rate">
             <button class="btn bad" data-r="0">😵 Nochmal<small>+2 ⭐</small></button>
             <button class="btn warn" data-r="1">🤔 Fast<small>+5 ⭐</small></button>
@@ -2136,16 +2141,22 @@
       txt?.addEventListener("input", () => { state.lqDraft[q.key] = txt.value; saveSoon(); });
       $("#lqTipBtn")?.addEventListener("click", e => { $("#lqTip").classList.remove("hidden"); e.currentTarget.remove(); });
       const answered = () => (txt && txt.value.trim().length >= 3) || hasInk(id);
+      const suggest = (pct) => $$("#lqSol [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === (pct >= 80 ? 2 : pct >= 50 ? 1 : 0)));
+      const rwId = `lqrw:${q.key}`;
+      const rw = bindRw($("#lqSol .rw"), {
+        base: rwId, pts: q.pts, cover: ["#lqSol .fy-gaps", "#lqSol .erk", "#lqSol [data-rw='1']"],
+        onScore: (n, pct) => { if (n === 2) { suggest(pct); $("#lqRateHint").textContent = "✓ 3× aufgeschrieben – wie gut sitzt die Frage jetzt?"; } }
+      });
       const score = () => {
         const n = $$("#lqSol [data-pt]:checked").length, pct = Math.round(n / q.pts.length * 100);
-        $("#lqScore").innerHTML = `<b>${n} von ${q.pts.length} Kernpunkten</b> (${pct} %) – ${pct >= 80 ? "das sitzt! 😎" : pct >= 50 ? "fast – lies die fehlenden Punkte nach und sag sie einmal laut. 🤔" : "noch nicht – nochmal nachlesen und morgen wieder versuchen. 💪"}`;
-        $$("#lqSol [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === (pct >= 80 ? 2 : pct >= 50 ? 1 : 0)));
+        $("#lqScore").innerHTML = `<b>${n} von ${q.pts.length} Kernpunkten</b> (${pct} %) – ${pct >= 80 ? "das sitzt! 😎 Zum Festigen trotzdem unten 2× aufschreiben." : pct >= 50 ? "fast – lies die fehlenden Punkte unten in der Erklärung nach und schreib die Antwort dann 2× auf. 🤔" : "noch nicht – lies unten die Erklärung und schreib die Antwort dann 2× auf. 💪"}`;
+        if (!rw.res[2]) suggest(pct);
       };
       $("#lqShow").addEventListener("click", e => {
         if (!answered()) { toast("✍️ Erst selbst antworten – auch Stichpunkte oder laut reichen. Dann vergleichen."); }
         $("#lqSol").classList.remove("hidden");
         e.currentTarget.textContent = "✓ Musterantwort unten";
-        if (window.Folien) Folien.mount($("#lqSol"), { toast });
+        mountErk($("#lqSol"));
         score();
         $("#lqSol").scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -2163,9 +2174,10 @@
         const r = +b.dataset.r, old = lqOf(q.key) || { n: 0, streak: 0 };
         const streak = r === 2 ? (old.streak || 0) + 1 : 0;
         state.lq[q.key] = { r, d: dayKey(), n: (old.n || 0) + 1, streak, hit: `${$$("#lqSol [data-pt]:checked").length}/${q.pts.length}`,
-          due: r === 0 ? dayKey() : addDays(dayKey(), r === 1 ? 1 : LQ_GAPS[Math.min(streak - 1, LQ_GAPS.length - 1)]) };
+          due: r === 0 ? dayKey() : addDays(dayKey(), r === 1 ? 1 : LQ_GAPS[Math.min(streak - 1, LQ_GAPS.length - 1)]),
+          ...(rw.res[1] ? { rw: [rw.res[1], rw.res[2] || ""] } : {}) };
         delete state.lqDraft[q.key];
-        if (window.Ink) Ink.clear(id);
+        if (window.Ink) { Ink.clear(id); Ink.clear(rwId + "|rw1"); Ink.clear(rwId + "|rw2"); }
         const tl = todayLog(); tl.reviewed++; if (r === 2) tl.good++;
         save();
         addPoints([2, 5, 10][r], e);
@@ -2221,6 +2233,99 @@
     applyInputMode(root);
   }
   const hasInk = (id) => !!(window.Ink && Ink.has(id));
+
+  // =========================================================
+  //  📖 Erklärung beim Vergleichen + ✍️ 2× nochmal aufschreiben
+  //  Julians Wunsch (Dez. 2026): nicht auf eine PDF verweisen, sondern direkt erklären –
+  //  danach schreibt er die Antwort 2× auf (1× mit Blick auf die Erklärung, 1× aus dem Kopf) und vergleicht direkt.
+  // =========================================================
+  function erkData(key) {
+    const E = (window.ERKLAERUNG || {})[key];
+    if (!E) return null;
+    const all = lzAll();
+    const secs = (E.s || []).map(r => {
+      const i = r.indexOf("|"), Z = all.find(z => z.id === r.slice(0, i));
+      return (Z && Z.s.find(x => x.h === r.slice(i + 1))) || null;
+    }).filter(Boolean);
+    return { x: E.x || [], secs };
+  }
+  function erkHtml(key) {
+    const E = erkData(key);
+    if (!E || (!E.x.length && !E.secs.length)) return "";
+    const where = window.Folien && Folien.where ? Folien.where(key) : "";
+    return `<details class="erk" open>
+      <summary><span class="erk-t">📖 So wird es erklärt</span><span class="erk-sub">Lies in Ruhe nach – besonders, was dir gefehlt hat. Danach schreibst du die Antwort 2× auf.</span></summary>
+      <div class="erk-body">
+        ${E.x.length ? `<div class="erk-x">${E.x.map(lzBlock).join("")}</div>` : ""}
+        ${E.secs.map(s => `<section class="erk-sec"><h3>${mdx(s.h)}</h3>${s.b.map(lzBlock).join("")}</section>`).join("")}
+        ${where ? `<p class="erk-src small muted">📑 Steht auf deinen Folien: ${esc(where)}</p>` : ""}
+        ${window.Folien && Folien.quietHtml ? Folien.quietHtml(key) : ""}
+      </div>
+    </details>`;
+  }
+  function mountErk(root) {
+    if (!root) return;
+    renderMath(root);
+    if (window.Folien && Folien.quiet) Folien.quiet(root, { toast });
+  }
+  const RW_TXT = {
+    1: ["Nochmal aufschreiben – mit Blick auf die Erklärung", "Schreib die ganze Antwort sauber neu auf. Du darfst oben in die Erklärung schauen – nimm vor allem die Punkte mit, die dir gefehlt haben.", "Die ganze Antwort nochmal – mit allen Kernpunkten …", "1. Mal – die ganze Antwort …"],
+    2: ["Ein zweites Mal – jetzt aus dem Kopf", "🙈 Erklärung und Musterantwort sind zugedeckt, bis du vergleichst. Schreib alles noch einmal komplett aus dem Kopf – genau das bringt es ins Langzeitgedächtnis.", "Aus dem Kopf – nicht nachschauen …", "2. Mal – aus dem Kopf …"]
+  };
+  function rwHtml(base, pts) {
+    const round = (n) => `<div class="rw-round${n === 2 ? " hidden" : ""}" data-rw="${n}">
+        <div class="rw-h"><span class="rw-n">${n}.</span><div><b>${RW_TXT[n][0]}</b><p>${RW_TXT[n][1]}</p></div></div>
+        ${writeField(`${base}|rw${n}`, "", { rows: 6, ph: RW_TXT[n][2], inkPh: RW_TXT[n][3] })}
+        <div class="row" style="margin-top:10px"><button type="button" class="btn secondary" data-rwcmp>☑️ Direkt vergleichen</button></div>
+        <div class="rw-cmp hidden">
+          <p class="small muted" style="margin:12px 0 8px">${pts.length ? "Welche Kernpunkte stehen diesmal drin? Antippen." : "Vergleiche mit der Erklärung oben."}</p>
+          <div class="fy-points">${pts.map((p, i) => `<button type="button" class="fy-pt" data-rwp="${i}"><span class="fy-box"></span><span>${mdx(p)}</span></button>`).join("")}</div>
+          <p class="rw-score"></p>
+          ${n === 1 ? `<button type="button" class="btn" data-rwnext>✍️ Weiter: das 2. Mal aus dem Kopf</button>` : ""}
+        </div>
+      </div>`;
+    return `<div class="rw">${round(1)}${round(2)}</div>`;
+  }
+  // cover = Bereiche, die beim 2. Mal zugedeckt werden (Erklärung, Musterantwort, 1. Mal); onScore(runde, prozent)
+  function bindRw(box, { base, pts, cover = [], onScore }) {
+    if (!box) return { res: {} };
+    const res = {};
+    const R = (n) => box.querySelector(`[data-rw="${n}"]`);
+    const words = (n) => ((R(n).querySelector(".wf-text")?.value.trim().match(/\S+/g)) || []).length;
+    const filled = (n) => words(n) >= 5 || hasInk(`${base}|rw${n}`);
+    const setCover = (on) => {
+      const els = [...new Set(cover.flatMap(sel => $$(sel)))];
+      els.forEach(el => el.classList.toggle("rw-cover", on));
+      if (on) $$("details.erk").forEach(d => { d.open = false; });
+    };
+    const score = (n) => {
+      const k = $$("[data-rwp].ok", R(n)).length, N = pts.length, pct = N ? Math.round(k / N * 100) : 100;
+      res[n] = N ? `${k}/${N}` : "✓";
+      const msg = n === 1
+        ? (pct === 100 ? "alles drin 👍 Jetzt das 2. Mal aus dem Kopf." : "schau dir die fehlenden Punkte oben noch einmal genau an – dann das 2. Mal aus dem Kopf.")
+        : (pct >= 80 ? "das sitzt! 😎 Jetzt unten ehrlich bewerten." : pct >= 50 ? "fast – sag die fehlenden Punkte einmal laut, dann bewerten. 🤔" : "noch nicht – kein Problem, die Frage kommt bald wieder. 💪");
+      R(n).querySelector(".rw-score").innerHTML = N ? `<b>${n}. Mal: ${k} von ${N} Kernpunkten</b> (${pct} %) – ${msg}` : msg;
+      if (onScore) onScore(n, pct);
+    };
+    [1, 2].forEach(n => {
+      R(n).querySelector("[data-rwcmp]").addEventListener("click", () => {
+        if (!filled(n)) { toast("✍️ Schreib die Antwort erst auf – dann vergleichen."); return; }
+        if (n === 2) setCover(false);
+        R(n).querySelector(".rw-cmp").classList.remove("hidden");
+        renderMath(R(n).querySelector(".rw-cmp"));
+        score(n);
+        R(n).querySelector(".rw-cmp").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      $$("[data-rwp]", R(n)).forEach(b => b.addEventListener("click", () => { b.classList.toggle("ok"); score(n); }));
+    });
+    R(1).querySelector("[data-rwnext]").addEventListener("click", (e) => {
+      R(2).classList.remove("hidden");
+      setCover(true);
+      e.currentTarget.classList.add("hidden");
+      R(2).scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return { res, uncover: () => setCover(false) };
+  }
 
   // Punkte eines Unterthemas, die in eine gute Erklärung gehören
   // Was gehört in die Antwort? – aus dem Fragewort (Operator) abgeleitet, ohne die Lösung zu verraten
@@ -2299,8 +2404,8 @@
         <ol class="fy-steps">
           <li><b>Frage wählen</b> – das sind die Lernfragen deiner Profs (⭐) und typische Klausurfragen</li>
           <li><b>Beantworten</b> – ohne nachzuschauen, in Stichpunkten oder Sätzen. Über dem Schreibfeld steht, <b>was in die Antwort gehört</b></li>
-          <li><b>Vergleichen</b> – mit der Musterantwort abhaken, welche Kernpunkte du drin hattest</li>
-          <li><b>Lücken schließen</b> – fehlende Punkte nachlesen und nochmal kurz in eigenen Worten erklären</li>
+          <li><b>Vergleichen</b> – mit der Musterantwort abhaken, welche Kernpunkte du drin hattest. Direkt darunter steht die <b>Erklärung</b> zum Nachlesen</li>
+          <li><b>2× nochmal aufschreiben</b> – 1× mit Blick auf die Erklärung, 1× aus dem Kopf (die Erklärung ist dann zugedeckt). Nach jedem Mal direkt vergleichen</li>
           <li><b>Bewerten</b> – dann kommt die nächste Frage</li>
         </ol>
       </details>
@@ -2331,13 +2436,13 @@
         <p style="margin:16px 0 4px"><b id="fyPtsH">Welche Punkte hattest du in deiner Erklärung?</b></p>
         <p class="small muted" style="margin:0 0 10px" id="fyPtsHint">Antippen = drin. Was fehlt, wird im Material oben markiert.</p>
         <div class="fy-points" id="fyPoints"></div>
-        <div id="fyFol"></div>
+        <div id="fyErk"></div>
         <p style="margin:16px 0 8px"><b>Und wie hast du erklärt?</b></p>
         <div class="fy-points" id="fyQual">${FY_QUALITY.map((q, i) => `<button type="button" class="fy-pt" data-q="${i}"><span class="fy-box"></span><span>${q}</span></button>`).join("")}</div>
         <div class="fy-result" id="fyResult"></div>
         <div id="fyAnaBox" class="hidden">
-          <h2 style="margin-top:18px"><span class="pr-n">5</span>Lücken schließen &amp; vereinfachen</h2>
-          <p class="small muted" style="margin:0 0 8px" id="fyAnaHint"></p>
+          <h2 style="margin-top:18px"><span class="pr-n">5</span>✍️ 2× nochmal aufschreiben</h2>
+          <p class="small muted" style="margin:0 0 4px" id="fyAnaHint">Erst mit Blick auf die Erklärung, dann aus dem Kopf – so merkst du es dir. Nach jedem Mal vergleichst du direkt mit den Kernpunkten.</p>
           <div id="fyAna"></div>
         </div>
       </section>
@@ -2354,7 +2459,8 @@
       ${Object.keys(tp).length ? `<div class="card"><b>Schon erklärt</b><ul class="q-list ro">${Object.entries(tp).map(([h, t]) => `<li>${["😕", "🙂", "💪"][t.r] || ""} ${mdx(h)} <span class="small muted">· ${fmtAgo(t.d)}</span></li>`).join("")}</ul>${F.due ? `<p class="small muted" style="margin:10px 0 0">🔁 Nächste Wiederholung: ${fmtLong(F.due)}</p>` : ""}</div>` : ""}`;
     renderMath(app());
 
-    let pts = [], okPts = new Set(), okQ = new Set();
+    let pts = [], okPts = new Set(), okQ = new Set(), rw = { res: {} };
+    const rwBase = () => `fyrw:${key}|${sel.h}`;
     const txt = () => $("#fyWrite .wf-text");
     const words = () => ((txt() && txt().value.trim().match(/\S+/g)) || []).length;
     const filled = () => words() >= 12 || hasInk(inkId());
@@ -2367,9 +2473,9 @@
       $(".fy-mat").classList.toggle("hidden", isQ());
       if (!isQ()) { $("#fyMat").innerHTML = topicMaterial(L, sel.i).map(lessonSection).join(""); renderMath($("#fyMat")); }
       $("#fyPtsH").textContent = isQ() ? "Musterantwort: Welche Kernpunkte hattest du drin?" : "Welche Lernziele hast du in deinem Überblick erklärt?";
-      $("#fyPtsHint").textContent = isQ() ? "Antippen = hattest du (sinngemäß reicht). Was fehlt, liest du auf der Folie unten oder in der Lektion nach." : "Antippen = drin. Was fehlt, wird im Material oben markiert.";
-      $("#fyFol").innerHTML = isQ() && window.Folien ? Folien.box(sel.key) : "";
-      if (window.Folien) Folien.mount($("#fyFol"), { toast });
+      $("#fyPtsHint").textContent = isQ() ? "Antippen = hattest du (sinngemäß reicht). Was fehlt, steht direkt darunter erklärt." : "Antippen = drin. Was fehlt, wird im Material oben markiert.";
+      $("#fyErk").innerHTML = isQ() ? erkHtml(sel.key) : "";
+      if (isQ()) mountErk($("#fyErk"));
       markMissing();
     };
     // Die Aufgabe über dem Schreibfeld: Frage + was in eine gute Antwort gehört (ohne die Lösung zu verraten)
@@ -2390,10 +2496,10 @@
     };
     const norm = (t) => plainTxt(t).toLowerCase().replace(/\$/g, "").replace(/\s+/g, " ").trim();
     function markMissing() {
-      $$("#fyMat .fy-miss").forEach(x => x.classList.remove("fy-miss"));
+      $$("#fyMat .fy-miss, #fyErk .fy-miss").forEach(x => x.classList.remove("fy-miss"));
       const miss = pts.filter((p, i) => !okPts.has(i)).map(norm);
       if (!miss.length) return;
-      $$("#fyMat b, #fyMat th, #fyMat .tree-node, #fyMat li, #fyMat .mx-r").forEach(el => {
+      $$("#fyMat b, #fyMat th, #fyMat .tree-node, #fyMat li, #fyMat .mx-r, #fyErk b, #fyErk th, #fyErk li").forEach(el => {
         if (el.closest(".katex")) return;
         const t = norm(el.textContent);
         if (t.length < 3 || t.length > 160) return;
@@ -2406,15 +2512,14 @@
       const pct = N ? Math.round(n / N * 100) : 100;
       let msg, sug;
       const openTxt = isQ() ? `<b>${missing.length} ${missing.length === 1 ? "Kernpunkt" : "Kernpunkte"}</b> (oben ohne Haken)` : `<b>${missing.map(m => esc(m)).join("</b>, <b>")}</b>`;
-      const where = isQ() ? "in der Lektion oder im Lernzettel" : "oben im Material (markiert)";
-      if (N && n === N && q === FY_QUALITY.length) { msg = "💪 <b>Alles drin!</b> Erklär es unten noch einmal ganz kurz mit einer Analogie – dann bewerten."; sug = 2; }
-      else if (N && n === N) { msg = `Inhaltlich vollständig 👍 Achte beim nächsten Mal noch auf: ${FY_QUALITY.filter((x, i) => !okQ.has(i)).map(x => x.replace(/<\/?b>/g, "")).join(" · ")}.`; sug = 1; }
-      else if (n >= N / 2) { msg = `Fast! Noch offen: ${openTxt}. Lies genau diese Punkte ${where} nach und schreib sie unten nochmal kurz in eigenen Worten.`; sug = 1; }
-      else { msg = `Noch Lücken bei: ${openTxt}. Kein Problem – genau dafür ist die Methode da. Lies sie ${where} nach und schreib sie unten nochmal in eigenen Worten.`; sug = 0; }
+      const where = isQ() ? "oben in der Erklärung" : "oben im Material (markiert)";
+      if (N && n === N && q === FY_QUALITY.length) { msg = "💪 <b>Alles drin!</b> Schreib es zum Festigen trotzdem unten 2× auf – dann bewerten."; sug = 2; }
+      else if (N && n === N) { msg = `Inhaltlich vollständig 👍 Achte beim nächsten Mal noch auf: ${FY_QUALITY.filter((x, i) => !okQ.has(i)).map(x => x.replace(/<\/?b>/g, "")).join(" · ")}. Unten 2× aufschreiben festigt es.`; sug = 1; }
+      else if (n >= N / 2) { msg = `Fast! Noch offen: ${openTxt}. Lies genau diese Punkte ${where} nach und schreib die Antwort dann unten 2× auf.`; sug = 1; }
+      else { msg = `Noch Lücken bei: ${openTxt}. Kein Problem – genau dafür ist die Methode da. Lies sie ${where} nach und schreib die Antwort dann unten 2× auf.`; sug = 0; }
       $("#fyResult").innerHTML = `<div class="row between"><b>${n} von ${N} Punkten erklärt</b><span class="small muted">${pct} %</span></div><div class="bar"><div style="width:${pct}%"></div></div><p>${msg}</p>`;
       renderMath($("#fyResult"));
-      $$("#fyRate [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === sug && !b.disabled));
-      $("#fyAnaHint").textContent = missing.length ? "Erklär hier nur die fehlenden Punkte nochmal – am besten mit einem Bild oder einer Analogie aus dem Alltag." : "Erklär es jetzt in ein, zwei Sätzen mit einem Bild oder einer Analogie aus dem Alltag („… ist wie …, weil …“).";
+      if (!rw.res[2]) $$("#fyRate [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === sug && !b.disabled));
       markMissing();
     }
     const renderPoints = () => {
@@ -2443,7 +2548,12 @@
         ph: isQ() ? "Deine Antwort auf die Frage oben – in Stichpunkten oder ganzen Sätzen …" : `Dein Überblick über „${L.title}“ – ein, zwei Sätze je Lernziel …`,
         inkPh: isQ() ? "Deine Antwort – Stichpunkte reichen …" : "Dein Überblick – ein, zwei Sätze je Lernziel …"
       });
-      $("#fyAna").innerHTML = writeField(anaId(), "", { rows: 3, ph: "„… ist wie …, weil …“", inkPh: "Analogie oder fehlende Punkte – kurz und einfach …" });
+      $$(".rw-cover").forEach(el => el.classList.remove("rw-cover"));
+      $("#fyAna").innerHTML = rwHtml(rwBase(), pts);
+      rw = bindRw($("#fyAna"), {
+        base: rwBase(), pts, cover: ["#fyPoints", "#fyErk", "#fyMat", "#fyAna [data-rw='1']"],
+        onScore: (n, pct) => { if (n === 2) $$("#fyRate [data-r]").forEach(b => b.classList.toggle("suggested", +b.dataset.r === (pct >= 80 ? 2 : pct >= 50 ? 1 : 0) && !b.disabled)); }
+      });
       $("#fyWrite .wf-text").addEventListener("input", () => { state.feynmanDraft[key + "|" + sel.h] = txt().value; saveSoon(); updCount(); });
       applyInputMode();
       renderMath($("#fyWriteCard"));
@@ -2498,13 +2608,14 @@
       const X = state.feynman[key] || (state.feynman[key] = { topics: {}, n: 0, streak: 0 });
       const first = !X.n;
       X.n = (X.n || 0) + 1; X.d = dayKey(); X.lvl = lvl;
-      X.topics[sel.h] = { d: dayKey(), r, lvl, pts: pts.length ? `${okPts.size}/${pts.length}` : "", txt: words() ? txt().value.trim().slice(0, 3000) : "", ink: hasInk(inkId()) };
+      X.topics[sel.h] = { d: dayKey(), r, lvl, pts: pts.length ? `${okPts.size}/${pts.length}` : "", txt: words() ? txt().value.trim().slice(0, 3000) : "", ink: hasInk(inkId()), ...(rw.res[1] ? { rw: [rw.res[1], rw.res[2] || ""] } : {}) };
       X.streak = r === 2 ? (X.streak || 0) + 1 : 0;
       const gap = r === 0 ? 1 : r === 1 ? 3 : [7, 14, 30][Math.min(X.streak - 1, 2)];
       X.due = addDays(dayKey(), gap);
       delete state.feynmanDraft[key + "|" + sel.h];
       save();
-      if (window.Ink) { Ink.clear(inkId()); Ink.clear(anaId()); }
+      if (window.Ink) { Ink.clear(inkId()); Ink.clear(anaId()); Ink.clear(rwBase() + "|rw1"); Ink.clear(rwBase() + "|rw2"); }
+      if (rw.uncover) rw.uncover();
       addPoints(first ? 15 : 5, e);
       toast(first ? "🗣️ Erklärt! +15 ⭐" : "🗣️ Wieder erklärt! +5 ⭐");
       if (r === 2) confetti(40);

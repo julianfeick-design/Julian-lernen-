@@ -1240,3 +1240,47 @@ details.lz-toc > div { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px
 .fol-nm { flex: 1; min-width: 0; display: grid; }
 .fol-nm b { font-size: .9rem; }
 .fol-nm small { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.fol-quiet:empty { display: none; }
+.fol-orig { margin: 12px 0 0; }
+.fol-orig > summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--primary); padding: 6px 0; }
+.fol-orig .fol { margin-top: 8px; background: var(--surface-solid); }
+
+/* 📖 Erklärung beim Vergleichen (Erklären + Lernfragen) */
+.erk { margin: 16px 0 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface-2); overflow: hidden; }
+.erk > summary { list-style: none; cursor: pointer; padding: 13px 16px; display: grid; gap: 3px; background: color-mix(in srgb, var(--primary) 9%, var(--surface-solid)); border-bottom: 1px solid var(--line); }
+.erk > summary::-webkit-details-marker { display: none; }
+.erk:not([open]) > summary { border-bottom: 0; }
+.erk-t { font-weight: 800; font-size: 1.05rem; color: var(--primary); }
+.erk-t::after { content: "▾"; margin-left: 6px; font-size: .8em; color: var(--muted); }
+.erk:not([open]) .erk-t::after { content: "▸"; }
+.erk-sub { font-size: .82rem; color: var(--muted); line-height: 1.4; }
+.erk-body { padding: 4px 16px 14px; }
+.erk-x { background: var(--surface-solid); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; margin: 12px 0 4px; }
+.erk-sec { padding: 12px 0 2px; }
+.erk-sec + .erk-sec, .erk-x + .erk-sec { border-top: 1px dashed var(--line); margin-top: 8px; }
+.erk-sec > h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.35; }
+.erk-src { margin: 12px 0 0; }
+.erk .lz-fig { margin: 10px 0 12px; }
+
+/* ✍️ 2× nochmal aufschreiben – 1. Mal mit Erklärung, 2. Mal aus dem Kopf */
+.lq-rw { margin: 18px 0 4px; }
+.lq-rw > h3 { margin: 0 0 4px; font-size: 1.08rem; }
+.rw-round { margin: 12px 0 0; padding: 14px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, var(--line)); background: var(--surface-2); }
+.rw-h { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.rw-h b { display: block; line-height: 1.35; }
+.rw-h p { margin: 4px 0 0; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+.rw-n { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 9px; background: var(--primary); color: var(--on-accent); font-weight: 800; font-size: .9rem; }
+.rw-score { margin: 10px 0; font-size: .95rem; line-height: 1.5; }
+.rw-cover { filter: blur(8px); opacity: .55; pointer-events: none; user-select: none; -webkit-user-select: none; transition: filter .3s, opacity .3s; }
+.rw-round, .rw-cmp, #fyCheck, #fyWriteCard, #lqSol { scroll-margin-top: 76px; }
+#fyRate h2 { display: block; }
+@media (max-width: 480px) {
+  .erk > summary { padding: 12px 12px; }
+  .erk-body { padding: 2px 10px 12px; }
+  .erk-x { padding: 2px 10px; }
+  .rw-round { padding: 12px 10px; }
+  .erk .lz-t thead th { white-space: normal; }
+  .erk .lz-t tbody th { min-width: 5.5em; }
+  .erk .lz-t th, .erk .lz-t td { padding: 7px 8px; }
+}
+@media print { .rw, .lq-rw { display: none; } }

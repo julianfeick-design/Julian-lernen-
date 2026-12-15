@@ -145,6 +145,37 @@
       <p class="small muted fol-note">Vergleiche deine Antwort und die Musterantwort mit der Folie. Passt etwas nicht zusammen, gilt die Folie – sag mir dann gern Bescheid.</p>
     </div>`;
   }
+  // Kurze Quellenangabe für die Erklärung, z. B. „Schröder · Teil 2 Produktionslogistik · Folie 200–203“
+  function where(key) {
+    const r = refs(key), s = r && F().sets[r.id];
+    if (!s) return "";
+    const nums = r.pages.map(p => (s.fol && s.fol[p - 1]) || 0);
+    const fol = nums.every(Boolean), list = fol ? nums : r.pages;
+    const parts = [];
+    for (let i = 0; i < list.length; i++) {
+      let j = i;
+      while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+      parts.push(j > i ? `${list[i]}–${list[j]}` : `${list[i]}`);
+      i = j;
+    }
+    return `${s.name} · ${fol ? "Folie" : "S."} ${parts.join(", ")}`;
+  }
+  // Originalfolie nur zum Aufklappen – und nur, wenn die PDF schon auf diesem Gerät liegt (sonst erscheint nichts)
+  const quietHtml = (key) => (refs(key) ? `<div class="fol-quiet" data-key="${esc(key)}"></div>` : "");
+  async function quiet(root, opt = {}) {
+    if (!root) return;
+    const spots = [...root.querySelectorAll(".fol-quiet:not([data-ready])")];
+    if (!spots.length) return;
+    spots.forEach(el => { el.dataset.ready = "1"; });
+    const have = new Set((await metaAll()).map(m => m.id));
+    spots.forEach(el => {
+      const r = refs(el.dataset.key);
+      if (!r || !have.has(r.id)) { el.remove(); return; }
+      el.innerHTML = `<details class="fol-orig"><summary>🖼️ Originalfolie ansehen</summary>${box(el.dataset.key)}</details>`;
+      const d = el.querySelector("details");
+      d.addEventListener("toggle", () => { if (d.open) mount(d, opt); });
+    });
+  }
   function missingHtml(id) {
     const s = F().sets[id];
     return `<div class="fol-miss"><p><b>Die PDF ist auf diesem Gerät noch nicht gespeichert.</b> Wähle einmal „${esc(s.file)}“ (${s.pages} Seiten) aus. Sie bleibt nur auf deinem ${/iPad/.test(navigator.userAgent) ? "iPad" : "Gerät"} – nicht im Internet.</p>
@@ -187,8 +218,8 @@
   const mb = (b) => (b / 1048576).toFixed(b > 10485760 ? 0 : 1).replace(".", ",") + " MB";
   function settingsCard() {
     return `<div class="card" id="folCard">
-      <h2>📑 Folien auf diesem Gerät</h2>
-      <p class="small muted">Beim Vergleichen (Erklären und Lernfragen) zeigt dir die App die passende Folie – mit deinen Notizen. Dafür wählst du deine PDFs <b>einmal pro Gerät</b> aus. Sie werden <b>nur hier gespeichert</b>, nicht im Internet, weil die App öffentlich ist.</p>
+      <h2>📑 Originalfolien (optional)</h2>
+      <p class="small muted">Beim Vergleichen steht immer die Erklärung direkt da – dafür brauchst du nichts. <b>Zusätzlich</b> kannst du dort die Originalfolie mit deinen Notizen aufklappen, wenn du deine PDFs hier <b>einmal pro Gerät</b> auswählst. Sie werden <b>nur auf diesem Gerät gespeichert</b>, nicht im Internet, weil die App öffentlich ist.</p>
       <button type="button" class="btn secondary small" id="folAdd">📂 PDFs auswählen (mehrere auf einmal)</button>
       <div id="folList" style="margin-top:12px"><p class="small muted">Wird geladen …</p></div>
     </div>`;
@@ -223,5 +254,5 @@
     draw();
   }
 
-  window.Folien = { box, mount, settingsCard, fillSettings, importFile, refs };
+  window.Folien = { box, mount, settingsCard, fillSettings, importFile, refs, where, quietHtml, quiet };
 })();
